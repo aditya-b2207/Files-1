@@ -1,6 +1,29 @@
-UPDATE TB_PriceMaster
-SET Valid_To = DATEADD(MONTH, 2, CAST(GETDATE() AS DATE))
-WHERE CompanyCode = 1070
-  AND SalesOrganisation = 'MCPL'
-  AND Condition_Type = 'ZBAG'
-  AND Valid_To < CAST(GETDATE() AS DATE);
+/****** Object:  StoredProcedure [dbo].[ValidateUserCredentials]    Script Date: 12/30/2026 1:16:37 PM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+
+ALTER PROCEDURE [dbo].[ValidateUserCredentials]
+	 @Username NVARCHAR(50),
+     @Password NVARCHAR(50)
+AS
+BEGIN
+	 -- Hash the input password
+    DECLARE @PasswordHash VARBINARY(64);
+    SET @PasswordHash = HASHBYTES('SHA2_256', @Password);
+
+    -- Check if the username and hashed password match
+    IF EXISTS (
+        SELECT 1
+        FROM APICredentials
+        WHERE Username = @Username AND PasswordHash = @PasswordHash
+    )
+    BEGIN
+        RETURN 1; -- Credentials valid
+    END
+    ELSE
+    BEGIN
+        RETURN 0; -- Credentials invalid
+    END
+END
